@@ -1,0 +1,6 @@
+﻿ortools==9.15.6755
+highspy
+fastapi
+uvicorn[standard]
+websockets
+rapidfuzz
