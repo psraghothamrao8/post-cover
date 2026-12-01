@@ -4,7 +4,7 @@ A guard cannot leave the post until relief arrives, so every no-show at a securi
 
 ![Post Cover relief desk during a live call](docs/screenshot.png)
 
-**Demo video (1:52):** see the submission entry · **Built for:** Build with Google Gemini (Hack2skill, YourStory, Google Cloud), problem statement 02, voice-driven agentic workflow automation.
+**Demo video (1:52):** https://youtu.be/yQfxOGyNiTc · **Built for:** Build with Google Gemini (Hack2skill, YourStory, Google Cloud), problem statement 02, voice-driven agentic workflow automation.
 
 ## What happens in the demo
 
