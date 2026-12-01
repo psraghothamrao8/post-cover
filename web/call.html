@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incoming call · Post Cover</title>
+<link rel="icon" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<style>
+  :root { --ink:#17181A; --ink2:#4A4D52; --ink3:#8A8D93; --ok:#127A4A; --bad:#D9480F; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #17181A; color: #fff; font: 16px/1.4 "IBM Plex Sans", sans-serif; display: flex; justify-content: center; }
+  .phone { width: 100%; max-width: 420px; padding: 48px 28px 32px; display: flex; flex-direction: column; min-height: 100vh; }
+  .k { font: 500 12px "IBM Plex Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: #9A9DA3; }
+  h1 { font-size: 34px; margin: 10px 0 4px; letter-spacing: -0.02em; }
+  .who { color: #C9CBD0; }
+  .post { margin-top: 22px; padding: 14px; border: 1px solid #3A3C40; border-radius: 3px; color: #E6E7EA; }
+  .lines { flex: 1; margin-top: 22px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+  .ln { padding: 9px 12px; border-radius: 3px; background: #26282C; max-width: 92%; }
+  .ln.me { align-self: flex-end; background: #34363B; }
+  .btns { display: flex; gap: 16px; justify-content: center; margin-top: 18px; }
+  .b { width: 72px; height: 72px; border-radius: 50%; border: 0; color: #fff; font-weight: 600; cursor: pointer; }
+  .yes { background: var(--ok); } .no { background: var(--bad); }
+  .wait { margin: auto 0; text-align: center; color: #9A9DA3; }
+  .res { margin-top: 16px; font: 500 14px "IBM Plex Mono", monospace; }
+</style>
+</head>
+<body>
+<div class="phone" id="ph">
+  <div class="wait" id="wait"><div class="k">Guard's phone</div><p>Waiting for a call from the relief desk.</p></div>
+</div>
+<script type="module">
+import { Mic, Player } from '/static/audio.js';
+const ph = document.getElementById('ph');
+const want = new URLSearchParams(location.search).get('id');
+let ws = null, mic = null, player = null, shown = null;
+const ui = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/ui`);
+ui.onmessage = (ev) => {
+  const e = JSON.parse(ev.data);
+  if (e.type === 'state') {
+    const c = e.state.calls.find(c => (want ? String(c.id) === want : c.status === 'ringing'));
+    if (c && shown !== c.id && c.status === 'ringing') ring(c);
+    if (c && shown === c.id && ['accepted', 'declined'].includes(c.status)) result(c);
+  }
+  if (e.type === 'ring' && !want) ring(e.call);
+  if (e.type === 'transcript' && e.call === shown) line(e.role === 'user' ? 'me' : 'them', e.text);
+};
+function ring(c) {
+  shown = c.id;
+  ph.innerHTML = `<div class="k">Incoming call · ${c.lang_name}</div><h1>Post Cover</h1><div class="who">Relief desk, calling ${c.name}</div>
+    <div class="post">${c.slot_text}</div><div class="lines" id="lines"></div><div id="res" class="res"></div>
+    <div class="btns" id="btns"><button class="b no" id="dec">Decline</button><button class="b yes" id="ans">Answer</button></div>`;
+  document.getElementById('ans').onclick = () => answer(c);
+  document.getElementById('dec').onclick = () => { ph.querySelector('#btns').remove(); };
+}
+let last = null;
+function line(who, text) {
+  const L = document.getElementById('lines'); if (!L) return;
+  if (last && last.dataset.who === who) last.textContent += text;
+  else { last = document.createElement('div'); last.className = `ln ${who}`; last.dataset.who = who; last.textContent = text; L.appendChild(last); }
+  L.scrollTop = 1e9;
+}
+async function answer(c) {
+  document.getElementById('btns').innerHTML = `<button class="b no" id="hang">End</button>`;
+  document.getElementById('hang').onclick = hang;
+  player = new Player();
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/call/${c.id}`);
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = (ev) => { if (typeof ev.data !== 'string') player.play(ev.data); };
+  await new Promise(r => ws.addEventListener('open', r, { once: true }));
+  mic = new Mic((pcm) => { if (ws?.readyState === 1) ws.send(pcm); });
+  await mic.start();
+}
+function result(c) {
+  const r = document.getElementById('res');
+  if (r) r.textContent = c.status === 'accepted' ? `Accepted${c.earliest ? ' · reaching ' + c.earliest : ''}` : `Declined${c.reason ? ' · ' + c.reason : ''}`;
+  setTimeout(hang, 4000);
+}
+function hang() { if (mic) mic.stop(); if (ws) ws.close(); mic = null; ws = null; }
+</script>
+</body>
+</html>

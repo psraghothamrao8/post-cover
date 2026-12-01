@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post Cover · relief desk</title>
+<meta name="description" content="A voice agent that repairs a security agency's guard roster by talking, explains which rule to bend and what it costs, then phones the relief guards.">
+<link rel="icon" href="/static/favicon.svg">
+<link rel="stylesheet" href="/static/fonts/fonts.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="bar"></span><b>Post Cover</b><span class="sub" id="agency">relief desk</span></div>
+  <div class="meta" id="clock">Thursday 3 Dec · 6:02 AM</div>
+  <div class="meters">
+    <div class="m"><span class="k">Voice turn</span><span class="v" id="m-lat">–</span></div>
+    <div class="m"><span class="k">Solver</span><span class="v" id="m-solve">–</span></div>
+    <div class="m"><span class="k">Voice cost</span><span class="v" id="m-cost">Rs 0.00</span></div>
+    <div class="m"><span class="k">Model</span><span class="v mono" id="m-model">gemini-3.8-live</span></div>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="talk" aria-label="Conversation with the field officer">
+    <div class="talk-head">
+      <h2>Field officer</h2>
+      <span class="status" id="conn">not connected</span>
+    </div>
+    <div class="convo" id="convo" aria-live="polite">
+      <div class="empty" id="empty">
+        <p class="lead">Six in the morning. Two guards have not turned up.</p>
+        <p>Load the scenario, press the mic, and tell the desk who is absent, in Hindi, Kannada or English.</p>
+        <button class="primary" id="load">Load live demo scenario</button>
+      </div>
+    </div>
+    <div class="mic-row">
+      <button class="mic" id="mic" aria-pressed="false" title="Start or stop the voice call (space)">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" fill="currentColor"/></svg>
+        <span id="mic-label">Start call</span>
+      </button>
+      <canvas id="level" width="220" height="36" aria-hidden="true"></canvas>
+      <form id="typed" class="typed"><input id="typed-in" placeholder="or type to the desk" autocomplete="off"><button>Send</button></form>
+    </div>
+  </section>
+
+  <section class="board" aria-label="Today's roster">
+    <div class="board-head">
+      <h2>Roster · <span id="board-date">Thu 3 Dec</span></h2>
+      <div class="legend"><span class="lg abs">absent</span><span class="lg new">changed</span><span class="lg ok">confirmed by phone</span></div>
+    </div>
+    <div class="why" id="why" hidden>
+      <div class="why-k">No legal roster · minimal conflict</div>
+      <div class="why-t" id="why-t"></div>
+    </div>
+    <div class="sites" id="sites"></div>
+    <svg class="snap" id="snap" aria-hidden="true"></svg>
+  </section>
+
+  <aside class="side">
+    <section class="card" id="opts-card" hidden>
+      <h3>Ways out, priced</h3>
+      <ol class="opts" id="opts"></ol>
+    </section>
+    <section class="card" id="appr-card" hidden>
+      <h3>Approval · ops head</h3>
+      <div id="approvals"></div>
+      <p class="fine">In production this card appears inside Gemini Enterprise for the ops head.</p>
+    </section>
+    <section class="card" id="calls-card" hidden>
+      <h3>Calls to relief guards</h3>
+      <ul class="calls" id="calls"></ul>
+    </section>
+    <section class="card">
+      <h3>Ledger</h3>
+      <ul class="ledger" id="ledger"><li class="muted">Nothing yet today.</li></ul>
+    </section>
+  </aside>
+</main>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
