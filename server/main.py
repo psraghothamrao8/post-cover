@@ -30,6 +30,12 @@ class Hub:
         self.approval_waiters: dict[int, asyncio.Future] = {}
         self.call_pages: dict[int, asyncio.Event] = {}
         self.metrics = {"latency": [], "solve_ms": [], "started": time.time()}
+        self.sessions = []
+
+    async def cost(self):
+        i = sum(s.usage["in_audio_s"] for s in self.sessions)
+        o = sum(s.usage["out_audio_s"] for s in self.sessions)
+        await self.broadcast({"type": "cost", "in_s": round(i, 1), "out_s": round(o, 1)})
 
     async def broadcast(self, msg: dict):
         data = json.dumps(msg, default=str)
@@ -140,6 +146,7 @@ async def state():
 async def reset():
     hub.desk = Desk()
     hub.metrics = {"latency": [], "solve_ms": [], "started": time.time()}
+    hub.sessions = []
     await hub.push_state()
     return {"ok": True}
 
@@ -174,6 +181,25 @@ async def ws_ui(ws: WebSocket):
         hub.ui.discard(ws)
 
 
+import array, math
+
+
+def _rms(pcm: bytes) -> float:
+    a = array.array("h", pcm[: len(pcm) // 2 * 2])
+    return math.sqrt(sum(x * x for x in a[::4]) / max(1, len(a) // 4)) / 32768 if a else 0.0
+
+
+_last_level: dict[str, float] = {}
+
+
+async def level(who: str, role: str, pcm: bytes):
+    k = who + role
+    now = time.time()
+    if now - _last_level.get(k, 0) >= 0.08:
+        _last_level[k] = now
+        await hub.broadcast({"type": "level", "who": who, "role": role, "rms": round(_rms(pcm), 4)})
+
+
 async def _relay(ws: WebSocket, session: LiveSession):
     """Browser mic (binary PCM16 16 kHz) -> Gemini; Gemini audio -> browser (binary PCM16 24 kHz)."""
     try:
@@ -183,6 +209,7 @@ async def _relay(ws: WebSocket, session: LiveSession):
                 break
             if msg.get("bytes"):
                 await session.send_audio(msg["bytes"])
+                await level(session.label, "user", msg["bytes"])
             elif msg.get("text"):
                 data = json.loads(msg["text"])
                 if data.get("type") == "text":
@@ -202,13 +229,17 @@ async def ws_officer(ws: WebSocket):
         if e["type"] == "latency":
             hub.metrics["latency"].append(e["ms"])
         await hub.broadcast(e)
+        if e["type"] == "turn_complete":
+            await hub.cost()
 
     async def on_audio(pcm):
         await ws.send_bytes(pcm)
+        await level("officer", "agent", pcm)
 
     vocab = [g.name for g in d.scn.guards] + [s.name for s in d.scn.sites] + ["Post Cover", "frisking", "overtime"]
     system = prompts.OFFICER_SYSTEM.format(agency=d.scn.agency, weekday=d.scn.weekday, date=d.scn.date)
     session = LiveSession(system, OFFICER_TOOLS, on_event, on_audio, officer_tool, voice="Kore", vocabulary=vocab)
+    hub.sessions.append(session)
     try:
         await session.connect()
     except Exception as e:
@@ -235,6 +266,8 @@ async def ws_call(ws: WebSocket, cid: int):
 
     async def on_event(e):
         await hub.broadcast(dict(e, call=cid))
+        if e["type"] == "turn_complete":
+            await hub.cost()
         if e["type"] in ("transcript",):
             await ws.send_text(json.dumps(e))
 
@@ -256,6 +289,7 @@ async def ws_call(ws: WebSocket, cid: int):
     voice = "Puck"
     session = LiveSession(system, GUARD_TOOLS, on_event, on_audio, guard_tool, voice=voice,
                           vocabulary=[g.name, "Post Cover"], label=f"call:{g.name}")
+    hub.sessions.append(session)
     try:
         await session.connect()
     except Exception as e:
@@ -266,3 +300,4 @@ async def ws_call(ws: WebSocket, cid: int):
     await hub.push_state()
     await session.send_text(prompts.GUARD_OPEN.format(name=g.name))
     await _relay(ws, session)
+

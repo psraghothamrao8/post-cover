@@ -6,3 +6,8 @@
 node_modules/
 bench/results.json
 *.log
+demo/run/
+demo/voices/traffic_bed.wav
+demo/voices/bed_ns.wav
+*.webm
+*.mp4

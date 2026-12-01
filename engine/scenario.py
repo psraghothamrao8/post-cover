@@ -1,4 +1,4 @@
-"""Synthetic but realistic scenario: one Bengaluru security agency, three client sites, one day.
+﻿"""Synthetic but realistic scenario: one Bengaluru security agency, three client sites, one day.
 
 Everything here is invented for the demo. Names are common Indian first names; no real people.
 """
@@ -145,7 +145,7 @@ def build(seed: int = 11) -> Scenario:
         ("Suresh", False, "te", "Whitefield"), ("Farah", True, "hi", "HSR Layout"),
         ("Naveen", False, "kn", "Marathahalli"), ("Pooja", True, "hi", "Whitefield"),
         ("Mahesh", False, "kn", "Hoskote"), ("Rekha", True, "kn", "KR Puram"),
-        ("Dinesh", False, "or", "Mahadevapura"), ("Asha", True, "te", "Koramangala"),
+        ("Dinesh", False, "kn", "Mahadevapura"), ("Asha", True, "te", "Koramangala"),
         ("Bhaskar", False, "te", "KR Puram"), ("Shivu", False, "kn", "Hoskote"),
     ]
     guards = []
@@ -190,3 +190,4 @@ if __name__ == "__main__":
     out.parent.mkdir(exist_ok=True)
     out.write_text(build().to_json(), encoding="utf-8")
     print("wrote", out)
+

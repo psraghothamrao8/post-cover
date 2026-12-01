@@ -26,8 +26,11 @@ function handle(e) {
     case 'tool_call': addTool(e); break;
     case 'tool_result': finishTool(e); break;
     case 'latency': flash('#m-lat', `${e.ms} ms`); break;
-    case 'session': $('#conn').textContent = e.status === 'connected' ? 'live' : e.status; $('#conn').classList.toggle('live', e.status === 'connected'); break;
+    case 'session': $('#conn').textContent = e.status === 'connected' ? 'live' : e.status; $('#conn').classList.toggle('live', e.status === 'connected');
+      $('#mic').setAttribute('aria-pressed', e.status === 'connected' ? 'true' : 'false'); $('#mic-label').textContent = e.status === 'connected' ? 'On call' : 'Start call'; if (e.status === 'connected') hideEmpty(); break;
     case 'ring': break;
+    case 'cost': { const rs = ((e.in_s / 60) * IN_USD_MIN + (e.out_s / 60) * OUT_USD_MIN) * USD_INR; $('#m-cost').textContent = `Rs ${rs.toFixed(2)}`; break; }
+    case 'level': if (!mic) drawLevel(e.rms, e.role === 'agent'); break;
   }
 }
 
@@ -70,7 +73,7 @@ function finishTool(e) {
   d.querySelector('.ms').textContent = e.name === 'repair_roster' && e.result && e.result.solve_ms !== undefined
     ? `${e.ms} ms (solver ${e.result.solve_ms} ms${e.result.explain_ms ? `, explain ${e.result.explain_ms} ms` : ''})` : `${e.ms} ms`;
   if (e.scheduling) { const s = document.createElement('span'); s.className = `sch ${e.scheduling}`; s.textContent = e.scheduling; d.appendChild(s); }
-  if (e.name === 'repair_roster' && e.result) flash('#m-solve', `${e.result.solve_ms ?? '–'} ms`);
+  if (e.name === 'repair_roster' && e.result) flash('#m-solve', `${e.result.solve_ms ?? e.result.explain_ms ?? '\u2013'} ms`);
 }
 
 function onCallEvent(e) {
@@ -89,8 +92,6 @@ function render() {
   if (!S) return;
   $('#agency').textContent = S.agency;
   // header cost
-  const rs = ((secIn / 60) * IN_USD_MIN + (secOut / 60) * OUT_USD_MIN) * USD_INR;
-  $('#m-cost').textContent = `Rs ${rs.toFixed(2)}`;
   renderBoard(); renderSide();
 }
 
@@ -105,12 +106,12 @@ function renderBoard() {
     for (const sh of ['D', 'N']) {
       const slots = S.slots.filter(s => s.site === site.id && s.shift === sh);
       if (!slots.length) continue;
-      const h = document.createElement('div'); h.className = 'shift'; h.textContent = sh === 'D' ? 'Day · 8 AM to 8 PM' : 'Night · 8 PM to 8 AM';
+      const h = document.createElement('div'); h.className = 'shift'; h.textContent = sh === 'D' ? 'Day \u00b7 8 AM to 8 PM' : 'Night \u00b7 8 PM to 8 AM';
       col.appendChild(h);
       for (const s of slots) {
         const cur = S.roster[s.id], prop = S.proposal ? S.proposal[s.id] : undefined;
         const row = document.createElement('div'); row.className = 'post' + (hot.has(s.id) ? ' hot' : ''); row.dataset.slot = s.id;
-        const req = [s.needs_female && 'women only', s.needs_fire && 'fire trained', s.needs_armed && 'armed licence'].filter(Boolean).join(' · ');
+        const req = [s.needs_female && 'women only', s.needs_fire && 'fire trained', s.needs_armed && 'armed licence'].filter(Boolean).join(' \u00b7 ');
         let chips = '';
         if (cur && absent.has(cur)) chips += `<span class="chip abs">${name(cur)}</span>`;
         if (prop && prop !== cur) chips += `<span class="chip ${S.locked[s.id] === prop ? 'ok' : 'new'}">${name(prop)}</span>`;
@@ -191,9 +192,9 @@ function renderSide() {
   const cc = $('#calls-card');
   if (S.calls.length) {
     cc.hidden = false;
-    $('#calls').innerHTML = S.calls.map(c => `<li><span><b>${c.name}</b> · ${c.lang_name}</span>
+    $('#calls').innerHTML = S.calls.map(c => `<li><span><b>${c.name}</b> \u00b7 ${c.lang_name}</span>
       <span class="st ${c.status.split(' ')[0]}">${c.status}</span>
-      <span class="sub">${c.slot_text || ''}${c.earliest ? ` · reaching ${c.earliest}` : ''}${c.reason ? ` · ${c.reason}` : ''}</span>
+      <span class="sub">${c.slot_text || ''}${c.earliest ? ` \u00b7 reaching ${c.earliest}` : ''}${c.reason ? ` \u00b7 ${c.reason}` : ''}</span>
       ${(callText[c.id] || []).slice(-2).map(t => `<span class="sub"><i>${t.role}:</i> ${t.text}</span>`).join('')}
       ${['ringing'].includes(c.status) ? `<a href="/call?id=${c.id}" target="_blank" rel="noopener">open ${c.name}'s phone</a>` : ''}</li>`).join('');
   } else cc.hidden = true;
@@ -209,7 +210,7 @@ document.addEventListener('click', async (ev) => {
 });
 
 // ---------- officer call ----------
-async function startCall() {
+async function startCall(withMic = true) {
   player = player || new Player();
   player.onLevel = (r) => drawLevel(r, true);
   officer = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/officer`);
@@ -220,6 +221,7 @@ async function startCall() {
   };
   officer.onclose = () => stopCall();
   await new Promise(r => officer.addEventListener('open', r, { once: true }));
+  if (!withMic) { $('#mic-label').textContent = 'End call'; $('#mic').setAttribute('aria-pressed', 'true'); return; }
   mic = new Mic((pcm) => { if (officer?.readyState === 1) { officer.send(pcm); secIn += pcm.byteLength / 32000; } }, (r) => drawLevel(r, false));
   await mic.start();
   $('#mic').setAttribute('aria-pressed', 'true'); $('#mic-label').textContent = 'End call';
@@ -230,13 +232,13 @@ function stopCall() {
   $('#mic').setAttribute('aria-pressed', 'false'); $('#mic-label').textContent = 'Start call';
   $('#conn').classList.remove('live'); if ($('#conn').textContent === 'live') $('#conn').textContent = 'call ended';
 }
-$('#mic').addEventListener('click', () => (officer ? stopCall() : startCall()));
+$('#mic').addEventListener('click', () => (officer ? stopCall() : startCall(true)));
 document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); $('#mic').click(); } });
 
 $('#typed').addEventListener('submit', async (e) => {
   e.preventDefault();
   const t = $('#typed-in').value.trim(); if (!t) return;
-  if (!officer) await startCall();
+  if (!officer) await startCall(false);
   officer.send(JSON.stringify({ type: 'text', text: t }));
   const b = bubble('user'); b.querySelector('.tx').textContent = t; curUser = null;
   $('#typed-in').value = '';
@@ -251,3 +253,5 @@ function drawLevel(r, agent) {
   lv.clearRect(0, 0, 220, 36);
   hist.forEach((h, i) => { lv.fillStyle = h.agent ? '#1B4FD6' : '#17181A'; const hh = Math.max(2, h.r * 34); lv.fillRect(i * 4, 18 - hh / 2, 2, hh); });
 }
+
+
