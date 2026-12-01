@@ -1,4 +1,4 @@
-﻿"""Record a real, unscripted-agent demo run.
+"""Record a real, unscripted-agent demo run.
 
 The officer and the two relief guards are played from pre-synthesized voice files (demo/voices) mixed
 with traffic noise and streamed in real time to the same WebSockets a phone would use. Everything the
@@ -129,7 +129,7 @@ async def main():
         agent = Track(t0)
         calls_track = Track(t0)
         officer_src = Source(bed_gain=1.0)
-        ev = {"turns": 0, "tools": [], "interrupted": 0, "calls_done": 0, "commit": False}
+        ev = {"turns": 0, "tools": [], "interrupted": 0, "calls_done": 0, "commit": False, "rings": 0}
         turn_evt = asyncio.Event()
         rings = asyncio.Queue()
         guard_in = []
@@ -156,6 +156,7 @@ async def main():
                             if e["name"] == "commit_roster":
                                 ev["commit"] = True
                     if t == "ring":
+                        ev["rings"] += 1
                         await rings.put(e["call"])
 
         async def officer():
@@ -192,6 +193,7 @@ async def main():
                 src = Source(bed_gain=0.0)
                 track_turns = {"n": 0}
                 g_start = time.perf_counter() - t0
+                ctrack = Track(t0)
                 async with websockets.connect(f"ws://{BASE}/ws/call/{call['id']}", max_size=None) as ws:
                     async def pump():
                         nxt = time.perf_counter()
@@ -204,18 +206,21 @@ async def main():
                         async for m in ws:
                             if isinstance(m, bytes):
                                 calls_track.add(m)
+                                ctrack.add(m)
                             else:
                                 e = json.loads(m)
                                 if e.get("type") == "turn_complete":
                                     track_turns["n"] += 1
 
                     pt, rt = asyncio.create_task(pump()), asyncio.create_task(recv())
+                    seen = 0
                     for i, ln in enumerate(lines):
                         end = time.perf_counter() + 25
-                        while time.perf_counter() < end and not (calls_track.segments and not calls_track.busy() and time.perf_counter() - t0 > calls_track.playhead + 0.5):
+                        while time.perf_counter() < end and not (len(ctrack.segments) > seen and not ctrack.busy() and time.perf_counter() - t0 > ctrack.playhead + 0.5):
                             await asyncio.sleep(0.1)
                         src.say(load16(ln))
                         await src.done_evt.wait()
+                        seen = len(ctrack.segments)
                         await asyncio.sleep(1.5)
                     end = time.perf_counter() + 8
                     while time.perf_counter() < end and calls_track.busy():
@@ -249,7 +254,7 @@ async def main():
                 await asyncio.sleep(0.1)
             await asyncio.sleep(6.0)
             officer_src.say(load16("officer_3_ns.wav")); log.append({"t": T(), "type": "say", "line": "officer_3"})
-            await wait_turn_after(lambda: ev["calls_done"] >= 2 and ev["turns"] >= 4, extra=1.0, timeout=150)
+            await wait_turn_after(lambda: ev["calls_done"] >= 1 and ev["calls_done"] >= ev["rings"] and rings.empty(), extra=1.0, timeout=150)
             officer_src.say(load16("officer_4_ns.wav")); log.append({"t": T(), "type": "say", "line": "officer_4"})
             end = time.perf_counter() + 40
             while time.perf_counter() < end and not ev["commit"]:

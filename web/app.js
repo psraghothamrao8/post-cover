@@ -21,6 +21,7 @@ function handle(e) {
   if (e.who && e.who.startsWith('call:')) { onCallEvent(e); return; }
   switch (e.type) {
     case 'transcript': onTranscript(e); break;
+    case 'interim': onInterim(e.text); break;
     case 'turn_complete': curUser = null; curAgent = null; break;
     case 'interrupted': if (curAgent) curAgent.classList.add('cut'); curAgent = null; if (player) player.flush(); break;
     case 'tool_call': addTool(e); break;
@@ -30,7 +31,7 @@ function handle(e) {
       $('#mic').setAttribute('aria-pressed', e.status === 'connected' ? 'true' : 'false'); $('#mic-label').textContent = e.status === 'connected' ? 'On call' : 'Start call'; if (e.status === 'connected') hideEmpty(); break;
     case 'ring': break;
     case 'cost': { const rs = ((e.in_s / 60) * IN_USD_MIN + (e.out_s / 60) * OUT_USD_MIN) * USD_INR; $('#m-cost').textContent = `Rs ${rs.toFixed(2)}`; break; }
-    case 'level': if (!mic) drawLevel(e.rms, e.role === 'agent'); break;
+    case 'level': if (!mic) drawLevel(e.rms, e.role === 'agent'); if (e.role === 'user' && e.who === 'officer' && e.rms > 0.02) listening(); break;
   }
 }
 
@@ -48,7 +49,16 @@ function bubble(role) {
   return d;
 }
 
+let live = null, liveTimer = null;
+function listening() {
+  if (curUser) return;
+  if (!live) { live = bubble('user'); live.classList.add('listening'); live.querySelector('.tx').textContent = 'listening\u2026'; }
+  clearTimeout(liveTimer); liveTimer = setTimeout(() => { if (live && live.classList.contains('listening') && live.querySelector('.tx').textContent === 'listening\u2026') { live.remove(); live = null; } }, 4000);
+}
+function onInterim(text) { listening(); if (live) live.querySelector('.tx').textContent = text; }
 function onTranscript(e) {
+  if (e.role === 'user' && live && !curUser) { curUser = live; curUser.classList.remove('listening'); curUser.querySelector('.tx').textContent = ''; live = null; }
+  if (e.role === 'agent' && live) { live.remove(); live = null; }
   if (e.role === 'user') {
     if (!curUser) { curUser = bubble('user'); curAgent = null; }
     curUser.querySelector('.tx').textContent += e.text;
@@ -134,6 +144,19 @@ function renderBoard() {
     why.after(tray);
   }
   requestAnimationFrame(drawSnap);
+  renderStrip();
+}
+
+function renderStrip() {
+  const r = S.rules;
+  $('#rules').textContent = `Rule pack: ${r.state} \u00b7 ${r.regular_week_hours} h regular week, cap ${r.weekly_cap_hours} h with consent, overtime at double wages \u00b7 ${r.min_rest_hours} h rest between shifts \u00b7 no double shifts \u00b7 women-only frisking \u00b7 licensed armed posts`;
+  const commit = [...S.events].reverse().find(e => e.kind === 'commit' && !e.undone);
+  let t = 'Planned roster', cls = '';
+  if (S.conflict && S.conflict.length) { t = `No legal roster \u00b7 ${S.conflict.length} rules in conflict`; cls = 'bad'; }
+  else if (S.proposal) { const n = S.slots.filter(s => S.proposal[s.id] !== S.roster[s.id]).length; t = `Repaired \u00b7 ${n} change${n === 1 ? '' : 's'} \u00b7 ${S.chosen_rule ? '1 priced exception, needs approval' : '0 rule breaches'}`; cls = 'fix'; }
+  else if (commit) { t = `Committed \u00b7 ${commit.data.changes.length} changes \u00b7 site leads notified`; cls = 'ok'; }
+  else if (S.absent.length) { t = `${S.absent.length} absent \u00b7 repairing`; cls = 'bad'; }
+  const el = $('#strip'); el.textContent = t; el.className = 'strip ' + cls;
 }
 
 function conflictGuards() {
@@ -151,10 +174,17 @@ function conflictGuards() {
 
 function drawSnap() {
   const svg = $('#snap'); const board = $('.board').getBoundingClientRect();
-  svg.innerHTML = '';
   const hots = [...document.querySelectorAll('.post.hot')];
   const blks = [...document.querySelectorAll('.blk')];
-  if (!hots.length || !blks.length) return;
+  if (!hots.length || !blks.length) {
+    if (svg.childElementCount && !svg.classList.contains('release')) {   // the rule snaps: lines let go
+      svg.classList.add('release');
+      setTimeout(() => { svg.innerHTML = ''; svg.classList.remove('release'); }, 450);
+    }
+    return;
+  }
+  svg.classList.remove('release');
+  svg.innerHTML = '';
   for (const h of hots) {
     const a = h.querySelector('.chips').getBoundingClientRect();
     for (const b of blks) {

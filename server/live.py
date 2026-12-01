@@ -119,6 +119,8 @@ class LiveSession:
                             await self.on_event({"type": "transcript", "who": self.label,
                                                  "role": "user" if k.startswith("input") else "agent",
                                                  "text": sc[k]["text"]})
+                    if sc.get("interimInputTranscription", {}).get("text"):
+                        await self.on_event({"type": "interim", "who": self.label, "text": sc["interimInputTranscription"]["text"]})
                     if sc.get("interrupted"):
                         await self.on_event({"type": "interrupted", "who": self.label})
                     if sc.get("turnComplete"):

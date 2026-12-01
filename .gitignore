@@ -11,3 +11,5 @@ demo/voices/traffic_bed.wav
 demo/voices/bed_ns.wav
 *.webm
 *.mp4
+demo/run*/
+demo/film/out/

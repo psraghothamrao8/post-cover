@@ -102,7 +102,7 @@ class Desk:
             "conflict": self.conflict, "conflict_text": self._conflict_text(self.conflict) if self.conflict else None,
             "approvals": list(self.approvals.values()), "calls": list(self.calls.values()),
             "events": [vars(e) for e in self.events[-40:]], "rules": r,
-            "last_solve_ms": self.last_solve_ms,
+            "last_solve_ms": self.last_solve_ms, "chosen_rule": getattr(self, "chosen_rule", None),
         }
 
     def _diff(self, assign):
@@ -174,7 +174,7 @@ class Desk:
             self._log("solve", f"Legal roster found in {res.ms} ms with {len(changes)} change(s)", changes=changes, cost=bd)
             return {"status": "legal_roster_found", "solve_ms": res.ms,
                     "changes": [self._say_change(c) for c in changes], "extra_cost_inr": bd["total"],
-                    "calls_needed": [self.name(c["after"]) for c in changes if c["after"] and c["after"] not in self.roster.values()],
+                    "call_these_guards_now": [self.name(c["after"]) for c in changes if c["after"] and c["after"] not in self.roster.values()],
                     "next": "Tell the officer the changes in one or two sentences, then offer to call the new guards."}
         conflict, ems = explain(mdl, core)
         opts = price_fixes(mdl, conflict)
@@ -213,12 +213,18 @@ class Desk:
         if not o:
             return {"ok": False, "error": "no such option"}
         self.proposal = o["assign"]
+        self.chosen_rule = o["rule"]
+        self.conflict = []          # the officer chose how to bend: the conflict is resolved
         needs = o["rule"].split(":")[0] in ("week", "travel")
         self._log("choice", f"Officer chose: {o['label']}", option=o["id"])
-        out = {"ok": True, "chosen": o["label"], "changes": [self._say_change(c) for c in self._diff(o["assign"])],
-               "needs_approval": needs}
+        diff = self._diff(o["assign"])
+        out = {"ok": True, "chosen": o["label"], "changes": [self._say_change(c) for c in diff],
+               "needs_approval": needs,
+               "call_these_guards_now": [self.name(c["after"]) for c in diff if c["after"] and c["after"] not in self.roster.values()]}
         if needs:
-            out["next"] = "Call request_approval for this option, and call the guards meanwhile."
+            out["next"] = "Call request_approval for this option, and in the same turn call call_guard once for EVERY name in call_these_guards_now."
+        else:
+            out["next"] = "Call call_guard once for EVERY name in call_these_guards_now, in the same turn."
         return out
 
     def request_approval(self, reason: str, amount_inr: int):

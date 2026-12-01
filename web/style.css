@@ -139,3 +139,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--fix); outli
   .sites { grid-template-columns: 1fr; }
   .side { display: flex; }
 }
+
+.strip { font: 500 11.5px "IBM Plex Mono", monospace; margin-left: 12px; padding: 3px 8px; border-radius: 2px; border: 1px solid var(--rule); color: var(--ink2); vertical-align: 2px; transition: all .25s; }
+.strip.bad { color: var(--conflict); border-color: var(--conflict); background: var(--conflict-bg); }
+.strip.fix { color: var(--fix); border-color: var(--fix); background: var(--fix-bg); }
+.strip.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+.rules { margin: 18px 24px 0; font: 11.5px/1.5 "IBM Plex Mono", monospace; color: var(--ink3); max-width: 900px; }
+.msg.listening { border-style: dashed; color: var(--ink2); }
+.msg.listening .tx { font-style: italic; }

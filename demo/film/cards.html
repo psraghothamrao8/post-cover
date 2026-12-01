@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Post Cover film cards</title>
+<link rel="stylesheet" href="../../web/fonts/fonts.css">
+<style>
+:root { --ink:#17181A; --ink2:#4A4D52; --ink3:#8A8D93; --rule:#E3E1DA; --paper:#FAF9F6; --c:#D9480F; --cbg:#FBE9E2; --fix:#1B4FD6; --ok:#127A4A; --okbg:#E4F3EB; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: "IBM Plex Sans", sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.scene { position: absolute; inset: 0; padding: 120px 140px; display: none; }
+.on { display: block; }
+.k { font: 500 22px "IBM Plex Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--ink3); }
+.bar { width: 96px; height: 6px; background: var(--c); margin-bottom: 28px; }
+h1 { font-weight: 600; font-size: 96px; line-height: 1.04; letter-spacing: -0.025em; margin-top: 26px; max-width: 1500px; }
+h2 { font-weight: 600; font-size: 64px; line-height: 1.1; letter-spacing: -0.02em; max-width: 1500px; }
+p.sub { font-size: 38px; color: var(--ink2); margin-top: 34px; max-width: 1300px; line-height: 1.3; }
+.in { opacity: 0; transform: translateY(14px); animation: in .6s cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes in { to { opacity: 1; transform: none; } }
+.d1 { animation-delay: .3s } .d2 { animation-delay: 1.4s } .d3 { animation-delay: 2.8s } .d4 { animation-delay: 4.2s } .d5 { animation-delay: 5.6s } .d6 { animation-delay: 7s }
+/* scene 1: posts row */
+.posts { display: flex; gap: 22px; margin-top: 90px; }
+.post { width: 150px; height: 110px; border: 2px solid var(--ink); display: flex; flex-direction: column; justify-content: space-between; padding: 14px; font: 500 20px "IBM Plex Mono", monospace; }
+.post .h { font-size: 30px; font-weight: 600; font-family: "IBM Plex Sans"; }
+.post.bad { animation: bad .5s ease forwards; animation-delay: 4.6s; }
+@keyframes bad { to { border-color: var(--c); background: var(--cbg); color: var(--c); } }
+.post .h { position: relative; height: 38px; }
+.was, .now { position: absolute; left: 0; top: 0; }
+.was { animation: out .3s forwards; animation-delay: 5s; }
+.now { opacity: 0; animation: in .4s forwards; animation-delay: 5.2s; }
+@keyframes out { to { opacity: 0; transform: translateY(-8px); } }
+/* scene 2: rules */
+.rules { display: flex; gap: 26px; margin-top: 80px; flex-wrap: wrap; }
+.rule { border: 2px solid var(--ink); padding: 22px 26px; font-size: 30px; }
+.rule b { display: block; font: 500 18px "IBM Plex Mono", monospace; color: var(--ink3); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
+/* scene 3: chart */
+.chart { margin-top: 70px; display: grid; grid-template-columns: 560px 1fr 200px; row-gap: 34px; align-items: center; }
+.lab { font-size: 30px; }
+.lab small { display: block; font-size: 22px; color: var(--ink3); margin-top: 4px; }
+.track { height: 54px; background: #EFEDE6; position: relative; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--c); animation: grow 1.4s cubic-bezier(.2,.7,.2,1) forwards; }
+.fill.z { background: var(--ok); }
+@keyframes grow { to { width: var(--w); } }
+.val { font-size: 54px; font-weight: 600; text-align: right; }
+.val.c { color: var(--c); } .val.g { color: var(--ok); }
+.stats { display: flex; gap: 90px; margin-top: 80px; }
+.stat .n { font-size: 80px; font-weight: 600; letter-spacing: -0.02em; }
+.stat .t { font-size: 26px; color: var(--ink2); margin-top: 6px; max-width: 420px; }
+.src { position: absolute; left: 140px; bottom: 60px; font: 18px "IBM Plex Mono", monospace; color: var(--ink3); }
+/* scene 4: flow */
+.flow { display: flex; align-items: stretch; gap: 0; margin-top: 90px; }
+.node { border: 2px solid var(--ink); padding: 24px; width: 300px; background: #fff; }
+.node b { display: block; font-size: 30px; margin-bottom: 10px; }
+.node span { font-size: 22px; color: var(--ink2); line-height: 1.35; display: block; }
+.node.c { border-color: var(--c); } .node.c b { color: var(--c); }
+.node.f { border-color: var(--fix); } .node.f b { color: var(--fix); }
+.arrow { width: 70px; display: flex; align-items: center; justify-content: center; font-size: 40px; color: var(--ink3); }
+.close { position: absolute; left: 140px; bottom: 130px; }
+.word { font-size: 120px; font-weight: 700; letter-spacing: -0.03em; }
+.url { font: 500 30px "IBM Plex Mono", monospace; color: var(--ink2); margin-top: 10px; }
+.cred { position: absolute; right: 140px; bottom: 60px; font: 18px "IBM Plex Mono", monospace; color: var(--ink3); text-align: right; line-height: 1.5; }
+</style></head>
+<body>
+<section class="scene" id="s1">
+  <div class="bar in d1"></div>
+  <div class="k in d1">Bengaluru · 6:02 AM · Thursday</div>
+  <h1 class="in d2">Two security guards haven't turned up.</h1>
+  <p class="sub in d3">A guard cannot leave the post until relief arrives.</p>
+  <div class="posts in d4">
+    <div class="post"><span>Gate 1</span><span class="h">12 h</span></div>
+    <div class="post"><span>Lobby</span><span class="h">12 h</span></div>
+    <div class="post bad"><span>Frisking</span><span class="h"><span class="was">12 h</span><span class="now">24 h</span></span></div>
+    <div class="post"><span>Parking</span><span class="h">12 h</span></div>
+    <div class="post"><span>Control</span><span class="h">12 h</span></div>
+  </div>
+</section>
+
+<section class="scene" id="s2">
+  <div class="bar in d1"></div>
+  <div class="k in d1">What the field officer juggles, by phone</div>
+  <h1 class="in d2" style="font-size:84px">Every no-show quietly becomes someone's 24-hour shift.</h1>
+  <div class="rules">
+    <div class="rule in d3"><b>OSH Code 2020</b>8 h a day, 48 h a week, overtime at double wages</div>
+    <div class="rule in d4"><b>Rest</b>Night duty, then no 8 AM shift</div>
+    <div class="rule in d5"><b>Posts</b>Women-only frisking, fire-trained, armed licence</div>
+  </div>
+</section>
+
+<section class="scene" id="s3">
+  <div class="bar in d1"></div>
+  <div class="k in d1">30 simulated mornings · 3 sites · 18 posts · 26 guards · 5 to 15% absent</div>
+  <h2 class="in d1" style="margin-top:26px">Mornings where someone was put on an illegal shift</h2>
+  <div class="chart">
+    <div class="lab in d2">Phone tree<small>qualifications checked, hours not tracked</small></div>
+    <div class="track in d2"><div class="fill" style="--w:73.3%; animation-delay:1.6s"></div></div>
+    <div class="val c in d2">22</div>
+    <div class="lab in d3">Phone tree, careful<small>hours tracked, no reshuffling: 6 mornings left a post open</small></div>
+    <div class="track in d3"><div class="fill" style="--w:0%"></div></div>
+    <div class="val in d3">0</div>
+    <div class="lab in d4">Post Cover<small>28 of 30 fully covered; 3 priced, approved exceptions</small></div>
+    <div class="track in d4"><div class="fill z" style="--w:0%"></div></div>
+    <div class="val g in d4">0</div>
+  </div>
+  <div class="stats">
+    <div class="stat in d5"><div class="n">31 ms</div><div class="t">median solve and explanation, laptop CPU</div></div>
+    <div class="stat in d5"><div class="n" id="cost">Rs 15</div><div class="t">Gemini Live voice cost for this whole morning (officer call and two guard calls)</div></div>
+  </div>
+  <div class="src">bench/benchmark.py · seeded, reproducible · numbers from BENCHMARK_RESULTS.md</div>
+</section>
+
+<section class="scene" id="s4">
+  <div class="bar in d1"></div>
+  <div class="k in d1">How it works</div>
+  <h2 class="in d1" style="margin-top:26px">The model does the talking. A solver decides what is legal.</h2>
+  <div class="flow">
+    <div class="node in d2"><b>Gemini Live</b><span>gemini-3.8-live, native audio. Hinglish, Kannada, Hindi. Barge-in.</span></div>
+    <div class="arrow in d2">→</div>
+    <div class="node c in d3"><b>Solver</b><span>CP-SAT finds the rules in conflict. HiGHS prices every way out.</span></div>
+    <div class="arrow in d3">→</div>
+    <div class="node in d4"><b>Calls</b><span>Async tools. A declined call interrupts the officer's line.</span></div>
+    <div class="arrow in d4">→</div>
+    <div class="node f in d5"><b>Gemini Enterprise</b><span>ADK ops agent. Approvals and "why overtime?" for the office.</span></div>
+  </div>
+  <div class="close in d6"><div class="word">Post Cover</div><div class="url">github.com/psraghothamrao8/post-cover</div></div>
+  <div class="cred in d6">Officer and guard voices in the recorded run: synthesized with Gemini TTS.<br>Agency, sites and guards are fictional.</div>
+</section>
+<script>
+const s = new URLSearchParams(location.search).get('s') || 's1';
+document.getElementById(s).classList.add('on');
+const c = new URLSearchParams(location.search).get('cost'); if (c) document.getElementById('cost').textContent = c;
+</script>
+</body></html>
