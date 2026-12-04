@@ -14,6 +14,9 @@ RUN, V = DEMO / "run_take5", DEMO / "voices"
 OUT = HERE / "out"; OUT.mkdir(exist_ok=True)
 TMP = OUT / "tmp"; TMP.mkdir(exist_ok=True)
 FPS = 30
+import os
+NO_NARR = bool(os.environ.get("NO_NARRATION"))   # captions-only cut: title cards carry no voice
+OUTNAME = "PostCover_demo_captions.mp4" if NO_NARR else "PostCover_demo.mp4"
 tl = json.loads((RUN / "timeline.json").read_text(encoding="utf-8"))
 OFF = tl["t_video_offset"]
 SAYS = {e["line"]: e["t"] for e in tl["log"] if e["type"] == "say"}
@@ -88,7 +91,7 @@ def cut_run():
 
 
 # ---------- 3. cards ----------
-CARDS = [("s1", 8.0, "n1"), ("s2", 9.0, "n2"), ("s3", 10.0, "n3"), ("s4", 10.0, "n4")]
+CARDS = [("s1", 8.0, "n1"), ("s2", 9.5, "n2"), ("s3", 10.5, "n3"), ("s4", 10.0, "n4")]
 
 
 TEMPO = 1.24
@@ -125,7 +128,7 @@ def record_cards(cost_label):
     parts = []
     for scene, d, nar in CARDS:
         v = TMP / f"card_{scene}.mp4"
-        narr = TMP / f"{nar}_fast.wav"
+        narr = TMP / f"{nar}_fast.wav" if not NO_NARR else TMP / "__no_narration__.wav"
         if narr.exists():
             nd = dur(narr)
             sh("ffmpeg", "-y", "-loglevel", "error", "-ss", 0.35, "-t", d, "-i", out[scene], "-i", narr,
@@ -199,7 +202,8 @@ def captions(run_start):
 def main():
     cost = sys.argv[1] if len(sys.argv) > 1 else "Rs 15"
     officer_track()
-    prep_narration()
+    if not NO_NARR:
+        prep_narration()
     print("cards", CARDS, flush=True)
     run_parts = cut_run()
     card_parts = record_cards(cost)
@@ -214,8 +218,8 @@ def main():
     sh("ffmpeg", "-y", "-loglevel", "error", "-i", TMP / "joined.mkv",
        "-vf", f"subtitles='{capf}':fontsdir='{fontdir}'",
        "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-c:v", "libx264", "-preset", "slow", "-crf", 19, "-pix_fmt", "yuv420p",
-       "-c:a", "aac", "-b:a", "160k", "-ar", 48000, "-movflags", "+faststart", OUT / "PostCover_demo.mp4")
-    print("video", OUT / "PostCover_demo.mp4", round(dur(OUT / "PostCover_demo.mp4"), 2), "s")
+       "-c:a", "aac", "-b:a", "160k", "-ar", 48000, "-movflags", "+faststart", OUT / OUTNAME)
+    print("video", OUT / OUTNAME, round(dur(OUT / OUTNAME), 2), "s")
 
 
 if __name__ == "__main__":
