@@ -1,5 +1,7 @@
 # Post Cover
 
+[![Post Cover: the voice agent that fixes a guard roster by talking. Watch the demo](docs/keyart.png)](https://youtu.be/2XR4X-atCdc)
+
 A guard cannot leave the post until relief arrives, so every no-show at a security agency quietly becomes someone's 24-hour shift. Post Cover is a real-time voice agent for the field officer who fixes that at 6 AM: he says who is absent, in Hinglish or Kannada, and the agent repairs the day's roster within the labour rules, says which rule blocks a legal roster and what bending it costs, then phones the relief guards in their own language.
 
 ![Post Cover relief desk during a live call](docs/screenshot.png)
